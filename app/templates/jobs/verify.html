@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Verify Job #{{ job.id }} - BuildNFix Ops{% endblock %}
+{% block content %}
+<div class="bnf-eyebrow">Job #{{ job.id }} · {{ job.quotation.inquiry.client.name }}</div>
+<h1 class="h3 mb-3">Verification & client sign-off</h1>
+
+<form method="POST" id="verify-form" class="bnf-card p-3 p-md-4">
+  <h2 class="h6">Quality checklist</h2>
+  <div class="form-check mb-3">
+    <input class="form-check-input" type="checkbox" name="checklist_complete" id="checklist_complete" required>
+    <label class="form-check-label small" for="checklist_complete">Work inspected and matches the approved quotation scope; site left clean and safe.</label>
+  </div>
+
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h6 mb-0">Completion report</h2>
+    <button type="button" id="ai-report-btn" class="btn btn-bnf-dark btn-sm">✦ Draft report with AI</button>
+  </div>
+  <div id="ai-status" class="small text-muted mb-2"></div>
+  <textarea name="completion_report" id="completion_report" class="form-control mb-3" rows="6" placeholder="Summarize work performed, quality confirmation, and warranty/next steps." required></textarea>
+
+  <h2 class="h6">Client e-signature</h2>
+  <canvas id="signature-pad" width="600" height="160"></canvas>
+  <div class="d-flex justify-content-between mt-1 mb-3">
+    <span class="small text-muted">Sign with finger or mouse</span>
+    <button type="button" id="clear-sig" class="btn btn-sm btn-link">Clear</button>
+  </div>
+  <input type="hidden" name="signature_data" id="signature_data">
+
+  <div class="mb-3" style="max-width:320px">
+    <label class="form-label small fw-semibold">Signed by (client name)</label>
+    <input type="text" name="signed_by_name" class="form-control" required>
+  </div>
+
+  <button type="submit" class="btn btn-bnf-primary">Confirm verification & sign off</button>
+  <a href="{{ url_for('jobs.view_job', job_id=job.id) }}" class="btn btn-outline-secondary">Cancel</a>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// --- Signature pad ---
+const canvas = document.getElementById('signature-pad');
+const ctx = canvas.getContext('2d');
+ctx.strokeStyle = '#1B2430';
+ctx.lineWidth = 2;
+ctx.lineJoin = 'round';
+ctx.lineCap = 'round';
+let drawing = false;
+
+function pos(e) {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const point = e.touches ? e.touches[0] : e;
+  return { x: (point.clientX - rect.left) * scaleX, y: (point.clientY - rect.top) * scaleY };
+}
+function start(e) { drawing = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); e.preventDefault(); }
+function move(e) { if (!drawing) return; const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); e.preventDefault(); }
+function end() { drawing = false; }
+
+canvas.addEventListener('mousedown', start);
+canvas.addEventListener('mousemove', move);
+canvas.addEventListener('mouseup', end);
+canvas.addEventListener('touchstart', start);
+canvas.addEventListener('touchmove', move);
+canvas.addEventListener('touchend', end);
+
+document.getElementById('clear-sig').addEventListener('click', () => ctx.clearRect(0, 0, canvas.width, canvas.height));
+
+document.getElementById('verify-form').addEventListener('submit', () => {
+  document.getElementById('signature_data').value = canvas.toDataURL('image/png');
+});
+
+// --- AI report draft ---
+document.getElementById('ai-report-btn').addEventListener('click', async () => {
+  const btn = document.getElementById('ai-report-btn');
+  const status = document.getElementById('ai-status');
+  btn.disabled = true;
+  btn.textContent = 'Drafting…';
+  try {
+    const resp = await fetch("{{ url_for('jobs.ai_report', job_id=job.id) }}", { method: 'POST' });
+    const data = await resp.json();
+    document.getElementById('completion_report').value = data.report;
+    status.textContent = data.used_live_ai
+      ? 'Drafted by AI model — review before sending to client.'
+      : 'Drafted using BuildNFix report template (offline mode) — review before sending.';
+  } catch (err) {
+    status.textContent = 'Could not draft automatically. Write the report manually.';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '✦ Draft report with AI';
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - BuildNFix Ops{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+  <div>
+    <div class="bnf-eyebrow">Owner overview</div>
+    <h1 class="h3 mb-0">Business dashboard</h1>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('inquiries.new_inquiry') }}" class="btn btn-bnf-primary btn-sm">+ New inquiry</a>
+  </div>
+</div>
+
+<div class="bnf-eyebrow mb-2">Sales & CRM</div>
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <a href="{{ url_for('inquiries.list_inquiries') }}" class="text-decoration-none">
+      <div class="bnf-kpi amber"><div class="kpi-value">{{ total_inquiries }}</div><div class="kpi-label">Total inquiries</div></div>
+    </a>
+  </div>
+  <div class="col-6 col-md-3">
+    <a href="{{ url_for('inquiries.list_inquiries', status='new') }}" class="text-decoration-none">
+      <div class="bnf-kpi steel"><div class="kpi-value">{{ new_inquiries }}</div><div class="kpi-label">New / unactioned</div></div>
+    </a>
+  </div>
+  <div class="col-6 col-md-3">
+    <a href="{{ url_for('quotations.list_quotations', status='sent') }}" class="text-decoration-none">
+      <div class="bnf-kpi amber"><div class="kpi-value">{{ quotations_sent }}</div><div class="kpi-label">Quotes sent</div></div>
+    </a>
+  </div>
+  <div class="col-6 col-md-3">
+    <a href="{{ url_for('quotations.list_quotations', status='approved') }}" class="text-decoration-none">
+      <div class="bnf-kpi green"><div class="kpi-value">{{ quotations_approved }}</div><div class="kpi-label">Quotes approved</div></div>
+    </a>
+  </div>
+</div>
+
+<div class="bnf-eyebrow mb-2">Operations</div>
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <a href="{{ url_for('jobs.list_jobs', status='scheduled') }}" class="text-decoration-none">
+      <div class="bnf-kpi steel"><div class="kpi-value">{{ jobs_scheduled }}</div><div class="kpi-label">Jobs scheduled</div></div>
+    </a>
+  </div>
+  <div class="col-6 col-md-3">
+    <a href="{{ url_for('jobs.list_jobs', status='in_progress') }}" class="text-decoration-none">
+      <div class="bnf-kpi amber"><div class="kpi-value">{{ jobs_in_progress }}</div><div class="kpi-label">In progress</div></div>
+    </a>
+  </div>
+  <div class="col-6 col-md-3">
+    <a href="{{ url_for('jobs.list_jobs', status='verified') }}" class="text-decoration-none">
+      <div class="bnf-kpi green"><div class="kpi-value">{{ jobs_completed }}</div><div class="kpi-label">Completed / verified</div></div>
+    </a>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="bnf-kpi steel"><div class="kpi-value">{{ technicians }}</div><div class="kpi-label">Field staff</div></div>
+  </div>
+</div>
+
+<div class="bnf-eyebrow mb-2">Finance</div>
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4">
+    <a href="{{ url_for('invoices.list_invoices') }}" class="text-decoration-none">
+      <div class="bnf-kpi steel"><div class="kpi-value">AED {{ "{:,.0f}".format(total_invoiced) }}</div><div class="kpi-label">Total invoiced</div></div>
+    </a>
+  </div>
+  <div class="col-6 col-md-4">
+    <a href="{{ url_for('invoices.list_invoices') }}" class="text-decoration-none">
+      <div class="bnf-kpi green"><div class="kpi-value">AED {{ "{:,.0f}".format(total_collected) }}</div><div class="kpi-label">Collected</div></div>
+    </a>
+  </div>
+  <div class="col-6 col-md-4">
+    <a href="{{ url_for('invoices.outstanding_report') }}" class="text-decoration-none">
+      <div class="bnf-kpi red"><div class="kpi-value">AED {{ "{:,.0f}".format(total_outstanding) }}</div><div class="kpi-label">Outstanding</div></div>
+    </a>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-6">
+    <div class="bnf-card p-3 h-100">
+      <h2 class="h6 mb-3">CRM follow-ups due</h2>
+      {% if follow_ups_due %}
+        <ul class="list-unstyled mb-0 small">
+          {% for inquiry, milestone in follow_ups_due %}
+          <li class="d-flex justify-content-between border-bottom py-2">
+            <a href="{{ url_for('inquiries.view_inquiry', inquiry_id=inquiry.id) }}">{{ inquiry.client.name }}</a>
+            <span class="bnf-badge status-quoted">{{ milestone }}-day check-in</span>
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="text-muted small">No follow-ups due right now.</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="bnf-card p-3 h-100">
+      <h2 class="h6 mb-3">Outstanding invoices</h2>
+      {% if overdue_invoices %}
+        <ul class="list-unstyled mb-0 small">
+          {% for inv in overdue_invoices[:6] %}
+          <li class="d-flex justify-content-between border-bottom py-2">
+            <a href="{{ url_for('invoices.view_invoice', invoice_id=inv.id) }}">{{ inv.invoice_number }}</a>
+            <span>AED {{ "{:,.2f}".format(inv.amount_outstanding) }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+        <a href="{{ url_for('invoices.outstanding_report') }}" class="small">View full outstanding report →</a>
+      {% else %}
+        <div class="text-muted small">No outstanding balances right now.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

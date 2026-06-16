@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Log in - BuildNFix Ops{% endblock %}
+{% block content %}
+<div class="bnf-login-shell">
+  <div class="bnf-login-card">
+    <div class="text-center mb-4">
+      <div class="bnf-eyebrow mb-1">Business Bay · Dubai</div>
+      <h1 class="h4 mb-0">BuildNFix <span style="color:var(--bnf-amber-dark)">Ops</span></h1>
+      <div class="text-muted small mt-1">Sales · Jobs · Staff · Reporting</div>
+    </div>
+
+    <form method="POST">
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">Username</label>
+        <input type="text" name="username" class="form-control" required autofocus autocapitalize="none">
+      </div>
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">Password</label>
+        <input type="password" name="password" class="form-control" required>
+      </div>
+      <button type="submit" class="btn btn-bnf-primary w-100">Log in</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

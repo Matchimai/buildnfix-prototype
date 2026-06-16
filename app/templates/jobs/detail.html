@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Job #{{ job.id }} - BuildNFix Ops{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+  <div>
+    <div class="bnf-eyebrow">Job #{{ job.id }} · {{ job.quotation.inquiry.client.name }}</div>
+    <h1 class="h3 mb-0">{{ job.quotation.inquiry.scope_description[:60] }}{% if job.quotation.inquiry.scope_description|length > 60 %}…{% endif %}</h1>
+  </div>
+  <span class="bnf-badge status-{{ job.status }}">{{ job.status.replace('_',' ') }}</span>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-7">
+    <div class="bnf-card p-3 mb-3">
+      <h2 class="h6">Progress</h2>
+      <div class="bnf-progress mb-2"><div class="bar" style="width:{{ job.percent_complete }}%"></div></div>
+      <div class="small text-muted mb-3">{{ job.percent_complete }}% complete</div>
+
+      {% if job.status == 'scheduled' %}
+      <form method="POST" action="{{ url_for('jobs.start_job', job_id=job.id) }}">
+        <button class="btn btn-bnf-primary btn-sm">Start job</button>
+      </form>
+      {% elif job.status == 'in_progress' %}
+      <form method="POST" action="{{ url_for('jobs.update_progress', job_id=job.id) }}" class="d-flex gap-2 align-items-center mb-2">
+        <input type="range" min="0" max="100" step="5" name="percent_complete" value="{{ job.percent_complete }}" class="form-range" style="max-width:240px">
+        <button class="btn btn-sm btn-outline-secondary">Update %</button>
+      </form>
+      <form method="POST" action="{{ url_for('jobs.mark_complete', job_id=job.id) }}">
+        <button class="btn btn-bnf-dark btn-sm">Mark work complete</button>
+      </form>
+      {% elif job.status == 'completed' %}
+        <div class="small text-muted mb-2">Work marked complete by site team. Awaiting supervisor verification & client sign-off.</div>
+        <a href="{{ url_for('jobs.verify_job', job_id=job.id) }}" class="btn btn-bnf-primary btn-sm">Verify & sign off</a>
+      {% elif job.status == 'verified' %}
+        <div class="small text-success">Verified and signed off on {{ job.completed_at.strftime('%d %b %Y') }}.</div>
+      {% endif %}
+    </div>
+
+    <div class="bnf-card p-3 mb-3">
+      <h2 class="h6">Site photos</h2>
+      <form method="POST" action="{{ url_for('jobs.upload_photo', job_id=job.id) }}" enctype="multipart/form-data" class="row g-2 mb-3">
+        <div class="col-4">
+          <select name="stage" class="form-select form-select-sm">
+            <option value="before">Before</option>
+            <option value="during" selected>During</option>
+            <option value="after">After</option>
+          </select>
+        </div>
+        <div class="col-8">
+          <input type="file" name="photo" class="form-control form-control-sm" accept="image/*" capture="environment" multiple>
+        </div>
+        <div class="col-12">
+          <input type="text" name="caption" class="form-control form-control-sm" placeholder="Caption (optional)">
+        </div>
+        <div class="col-12"><button class="btn btn-sm btn-outline-secondary">Upload photo</button></div>
+      </form>
+
+      {% for stage in ['before','during','after'] %}
+        {% set stage_photos = job.photos|selectattr('stage','equalto',stage)|list %}
+        {% if stage_photos %}
+        <div class="small fw-semibold mb-1">{{ stage|title }}</div>
+        <div class="bnf-photo-grid mb-3">
+          {% for p in stage_photos %}
+          <figure>
+            <img src="{{ url_for('static', filename='uploads/' + p.filepath) }}" alt="{{ stage }} photo">
+            {% if p.caption %}<figcaption>{{ p.caption }}</figcaption>{% endif %}
+          </figure>
+          {% endfor %}
+        </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+
+    {% if job.status == 'verified' %}
+    <div class="bnf-card p-3">
+      <h2 class="h6">Completion report</h2>
+      <p class="small" style="white-space: pre-wrap;">{{ job.completion_report }}</p>
+      {% if job.signature_data %}
+      <div class="small fw-semibold">Signed off by {{ job.signed_by_name }}</div>
+      <img src="{{ url_for('static', filename='uploads/' + job.signature_data) }}" style="max-width:220px;border:1px solid var(--bnf-border);border-radius:8px;background:#fff" alt="signature">
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="col-md-5">
+    <div class="bnf-card p-3 mb-3">
+      <h2 class="h6">Site & client</h2>
+      <div class="small fw-semibold">{{ job.quotation.inquiry.client.name }}</div>
+      <div class="small">{{ job.quotation.inquiry.client.phone or "—" }}</div>
+      <div class="small mt-2">{{ job.quotation.inquiry.site_address or "No address on file" }}</div>
+      {% if job.quotation.inquiry.gps_lat and job.quotation.inquiry.gps_lng %}
+        <a class="small" target="_blank" href="https://maps.google.com/?q={{ job.quotation.inquiry.gps_lat }},{{ job.quotation.inquiry.gps_lng }}">
+          Open GPS pin in Maps →
+        </a>
+      {% endif %}
+    </div>
+
+    <div class="bnf-card p-3 mb-3">
+      <h2 class="h6">Team & resources</h2>
+      <div class="small">Supervisor: {{ job.supervisor.name if job.supervisor else "—" }}</div>
+      <div class="small">Technician: {{ job.technician.name if job.technician else "—" }}</div>
+      <div class="small">Vehicle: {{ job.vehicle or "—" }}</div>
+      <div class="small">Equipment: {{ job.equipment or "—" }}</div>
+      <div class="small">Scheduled: {{ job.scheduled_date }}</div>
+    </div>
+
+    <div class="bnf-card p-3 mb-3">
+      <h2 class="h6">Pre-execution checklist</h2>
+      <div class="small">{{ "✓" if job.permits_ready else "—" }} Permits ready</div>
+      <div class="small">{{ "✓" if job.materials_ready else "—" }} Materials ready</div>
+      <div class="small">{{ "✓" if job.risk_assessment_done else "—" }} Risk assessment done</div>
+    </div>
+
+    {% if job.status == 'verified' %}
+    <div class="bnf-card p-3">
+      <h2 class="h6">Invoice</h2>
+      {% if job.invoice %}
+        <a href="{{ url_for('invoices.view_invoice', invoice_id=job.invoice.id) }}" class="btn btn-bnf-dark btn-sm w-100">Open invoice {{ job.invoice.invoice_number }}</a>
+      {% else %}
+        <form method="POST" action="{{ url_for('invoices.generate_invoice', job_id=job.id) }}">
+          <button class="btn btn-bnf-primary btn-sm w-100">Generate VAT invoice</button>
+        </form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

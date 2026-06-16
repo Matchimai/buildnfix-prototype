@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}{{ invoice.invoice_number }} - BuildNFix Ops{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+  <div>
+    <div class="bnf-eyebrow">Invoice</div>
+    <h1 class="h3 mb-0">{{ invoice.invoice_number }}</h1>
+  </div>
+  <span class="bnf-badge status-{{ invoice.status }}">{{ invoice.status }}</span>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-7">
+    <div class="bnf-card p-3 mb-3">
+      <h2 class="h6">Bill to</h2>
+      <div class="small">{{ invoice.job.quotation.inquiry.client.name }}</div>
+      <div class="small">{{ invoice.job.quotation.inquiry.client.company or "" }}</div>
+      <div class="small">{{ invoice.job.quotation.inquiry.client.email or "" }}</div>
+      <div class="small">{{ invoice.job.quotation.inquiry.site_address or "" }}</div>
+    </div>
+
+    <div class="bnf-card p-3">
+      <h2 class="h6">Amount</h2>
+      <div class="d-flex justify-content-between small"><span>Subtotal</span><span>AED {{ "{:,.2f}".format(invoice.subtotal) }}</span></div>
+      <div class="d-flex justify-content-between small"><span>VAT (5%)</span><span>AED {{ "{:,.2f}".format(invoice.vat_amount) }}</span></div>
+      <div class="d-flex justify-content-between fw-bold"><span>Total</span><span>AED {{ "{:,.2f}".format(invoice.total) }}</span></div>
+      <hr>
+      <div class="d-flex justify-content-between small"><span>Paid</span><span>AED {{ "{:,.2f}".format(invoice.amount_paid) }}</span></div>
+      <div class="d-flex justify-content-between fw-bold"><span>Outstanding</span><span>AED {{ "{:,.2f}".format(invoice.amount_outstanding) }}</span></div>
+    </div>
+  </div>
+
+  <div class="col-md-5">
+    <div class="bnf-card p-3 mb-3">
+      <h2 class="h6">Send to client</h2>
+      <div class="d-grid gap-2">
+        <a href="{{ whatsapp_link }}" target="_blank" class="btn btn-outline-success btn-sm">Send via WhatsApp</a>
+        <a href="{{ mailto_link }}" class="btn btn-outline-secondary btn-sm">Send via Email</a>
+      </div>
+    </div>
+
+    {% if invoice.amount_outstanding > 0 %}
+    <div class="bnf-card p-3 mb-3">
+      <h2 class="h6">Record payment</h2>
+      <form method="POST" action="{{ url_for('invoices.record_payment', invoice_id=invoice.id) }}">
+        <div class="mb-2">
+          <label class="form-label small">Amount (AED)</label>
+          <input type="number" step="0.01" name="amount" class="form-control form-control-sm" max="{{ invoice.amount_outstanding }}" required>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small">Method</label>
+          <select name="method" class="form-select form-select-sm">
+            <option value="bank_transfer">Bank transfer</option>
+            <option value="cash">Cash</option>
+            <option value="card">Card</option>
+            <option value="cheque">Cheque</option>
+          </select>
+        </div>
+        <input type="text" name="note" class="form-control form-control-sm mb-2" placeholder="Reference / note (optional)">
+        <button class="btn btn-bnf-primary btn-sm w-100">Record payment</button>
+      </form>
+    </div>
+    {% endif %}
+
+    {% if invoice.payments %}
+    <div class="bnf-card p-3">
+      <h2 class="h6">Payment history</h2>
+      <ul class="list-unstyled small mb-0">
+        {% for p in invoice.payments %}
+        <li class="border-bottom py-1 d-flex justify-content-between">
+          <span>{{ p.method.replace('_',' ') }}{% if p.note %} — {{ p.note }}{% endif %}</span>
+          <span>AED {{ "{:,.2f}".format(p.amount) }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

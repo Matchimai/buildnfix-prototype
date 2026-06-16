@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Quotation #{{ quotation.id }} - BuildNFix Ops{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+  <div>
+    <div class="bnf-eyebrow">Quotation #{{ quotation.id }} · {{ quotation.inquiry.client.name }}</div>
+    <h1 class="h3 mb-0">AED {{ "{:,.2f}".format(quotation.total) }}</h1>
+  </div>
+  <div class="d-flex gap-2 align-items-center">
+    {% if quotation.ai_generated %}<span class="bnf-ai-tag">AI drafted</span>{% endif %}
+    <span class="bnf-badge status-{{ quotation.status }}">{{ quotation.status }}</span>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-8">
+    <div class="bnf-card">
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead><tr><th>Category</th><th>Description</th><th>Qty</th><th>Unit price</th><th>Line total</th></tr></thead>
+          <tbody>
+            {% for item in quotation.items %}
+            <tr>
+              <td><span class="bnf-badge bnf-cat-{{ item.category }}">{{ item.category }}</span></td>
+              <td>{{ item.description }}</td>
+              <td>{{ item.qty }}</td>
+              <td>AED {{ "{:,.2f}".format(item.unit_price) }}</td>
+              <td>AED {{ "{:,.2f}".format(item.line_total) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="p-3 border-top">
+        <div class="d-flex justify-content-end">
+          <div style="min-width:240px">
+            <div class="d-flex justify-content-between small"><span>Subtotal</span><span>AED {{ "{:,.2f}".format(quotation.subtotal) }}</span></div>
+            <div class="d-flex justify-content-between small"><span>VAT (5%)</span><span>AED {{ "{:,.2f}".format(quotation.vat_amount) }}</span></div>
+            <div class="d-flex justify-content-between fw-bold"><span>Total</span><span>AED {{ "{:,.2f}".format(quotation.total) }}</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="bnf-card p-3 mb-3">
+      <h2 class="h6">Send to client</h2>
+      <div class="d-grid gap-2">
+        <a href="{{ whatsapp_link }}" target="_blank" class="btn btn-outline-success btn-sm">Send via WhatsApp</a>
+        <a href="{{ mailto_link }}" class="btn btn-outline-secondary btn-sm">Send via Email</a>
+        {% if quotation.status == 'draft' %}
+        <form method="POST" action="{{ url_for('quotations.send_quotation', quotation_id=quotation.id) }}">
+          <button class="btn btn-bnf-dark btn-sm w-100">Mark as sent</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if quotation.status == 'sent' %}
+    <div class="bnf-card p-3 mb-3">
+      <h2 class="h6">Client decision</h2>
+      <form method="POST" action="{{ url_for('quotations.approve_quotation', quotation_id=quotation.id) }}" class="mb-2">
+        <button class="btn btn-bnf-primary btn-sm w-100">Mark approved</button>
+      </form>
+      <form method="POST" action="{{ url_for('quotations.reject_quotation', quotation_id=quotation.id) }}">
+        <button class="btn btn-outline-danger btn-sm w-100">Mark rejected</button>
+      </form>
+    </div>
+    {% endif %}
+
+    {% if quotation.status == 'approved' %}
+    <div class="bnf-card p-3 mb-3">
+      <h2 class="h6">Job</h2>
+      {% if quotation.job %}
+        <a href="{{ url_for('jobs.view_job', job_id=quotation.job.id) }}" class="btn btn-bnf-dark btn-sm w-100">Open job #{{ quotation.job.id }}</a>
+      {% else %}
+        <a href="{{ url_for('jobs.new_job', quotation_id=quotation.id) }}" class="btn btn-bnf-primary btn-sm w-100">Schedule job</a>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="bnf-card p-3">
+      <h2 class="h6">PO & advance</h2>
+      <div class="small">PO reference: {{ quotation.po_reference or "—" }}</div>
+      <div class="small">Advance required: AED {{ "{:,.2f}".format(quotation.advance_required) }}</div>
+      <div class="small">Advance received: {{ "Yes" if quotation.advance_received else "Not yet" }}</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

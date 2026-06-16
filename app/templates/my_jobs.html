@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}My Jobs - BuildNFix Ops{% endblock %}
+{% block content %}
+<div class="bnf-eyebrow">Field operations</div>
+<h1 class="h3 mb-3">My jobs</h1>
+
+<h2 class="h6 mb-2">Active</h2>
+{% if active_jobs %}
+<div class="row g-3 mb-4">
+  {% for job in active_jobs %}
+  <div class="col-md-6">
+    <a href="{{ url_for('jobs.view_job', job_id=job.id) }}" class="text-decoration-none">
+      <div class="bnf-card p-3">
+        <div class="d-flex justify-content-between mb-2">
+          <strong>Job #{{ job.id }} — {{ job.quotation.inquiry.client.name }}</strong>
+          <span class="bnf-badge status-{{ job.status }}">{{ job.status.replace('_',' ') }}</span>
+        </div>
+        <div class="small text-muted mb-2">{{ job.quotation.inquiry.scope_description[:90] }}{% if job.quotation.inquiry.scope_description|length > 90 %}…{% endif %}</div>
+        <div class="bnf-progress mb-1"><div class="bar" style="width:{{ job.percent_complete }}%"></div></div>
+        <div class="small text-muted">{{ job.percent_complete }}% complete · scheduled {{ job.scheduled_date }}</div>
+      </div>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="text-muted small mb-4">No active jobs assigned to you right now.</div>
+{% endif %}
+
+<h2 class="h6 mb-2">Completed</h2>
+{% if done_jobs %}
+<div class="row g-3">
+  {% for job in done_jobs %}
+  <div class="col-md-6">
+    <a href="{{ url_for('jobs.view_job', job_id=job.id) }}" class="text-decoration-none">
+      <div class="bnf-card p-3">
+        <div class="d-flex justify-content-between">
+          <strong>Job #{{ job.id }} — {{ job.quotation.inquiry.client.name }}</strong>
+          <span class="bnf-badge status-{{ job.status }}">{{ job.status.replace('_',' ') }}</span>
+        </div>
+      </div>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="text-muted small">Nothing completed yet.</div>
+{% endif %}
+{% endblock %}

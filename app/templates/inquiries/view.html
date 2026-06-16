@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Inquiry #{{ inquiry.id }} - BuildNFix Ops{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+  <div>
+    <div class="bnf-eyebrow">Inquiry #{{ inquiry.id }}</div>
+    <h1 class="h3 mb-0">{{ inquiry.client.name }}</h1>
+  </div>
+  <span class="bnf-badge status-{{ inquiry.status }}">{{ inquiry.status }}</span>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-7">
+    <div class="bnf-card p-3 mb-3">
+      <h2 class="h6">Job scope</h2>
+      <p class="mb-2">{{ inquiry.scope_description }}</p>
+      <div class="small text-muted">
+        Source: {{ inquiry.source.replace('_',' ') }} · Logged {{ inquiry.created_at.strftime('%d %b %Y %H:%M') }}
+        {% if inquiry.created_by %} by {{ inquiry.created_by.name }}{% endif %}
+      </div>
+    </div>
+
+    <div class="bnf-card p-3 mb-3">
+      <h2 class="h6">Site</h2>
+      <div class="small mb-2">{{ inquiry.site_address or "No address on file" }}</div>
+      {% if inquiry.gps_lat and inquiry.gps_lng %}
+        <a class="small" target="_blank" href="https://maps.google.com/?q={{ inquiry.gps_lat }},{{ inquiry.gps_lng }}">
+          View pinned GPS location ({{ inquiry.gps_lat }}, {{ inquiry.gps_lng }}) →
+        </a>
+      {% else %}
+        <div class="small text-muted">No GPS pin captured.</div>
+      {% endif %}
+
+      {% if inquiry.photos %}
+      <div class="bnf-photo-grid mt-3">
+        {% for p in inquiry.photos %}
+        <figure><img src="{{ url_for('static', filename='uploads/' + p.filepath) }}" alt="site photo"></figure>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="bnf-card p-3">
+      <h2 class="h6">Client</h2>
+      <div class="small">{{ inquiry.client.company or "—" }}</div>
+      <div class="small">{{ inquiry.client.phone }}</div>
+      <div class="small">{{ inquiry.client.email or "no email on file" }}</div>
+    </div>
+  </div>
+
+  <div class="col-md-5">
+    <div class="bnf-card p-3 mb-3">
+      <h2 class="h6">Status</h2>
+      <form method="POST" action="{{ url_for('inquiries.update_status', inquiry_id=inquiry.id) }}" class="d-flex gap-2">
+        <select name="status" class="form-select form-select-sm">
+          {% for s in ['new','quoted','converted','lost'] %}
+          <option value="{{ s }}" {% if inquiry.status==s %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+        <button class="btn btn-sm btn-outline-secondary">Update</button>
+      </form>
+    </div>
+
+    <div class="bnf-card p-3 mb-3">
+      <h2 class="h6">Quotations</h2>
+      {% if inquiry.quotations %}
+        <ul class="list-unstyled small mb-3">
+          {% for q in inquiry.quotations %}
+          <li class="d-flex justify-content-between border-bottom py-2">
+            <a href="{{ url_for('quotations.view_quotation', quotation_id=q.id) }}">Quote #{{ q.id }} — AED {{ "{:,.2f}".format(q.total) }}</a>
+            <span class="bnf-badge status-{{ q.status }}">{{ q.status }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="text-muted small mb-3">No quotation created yet.</div>
+      {% endif %}
+      <a href="{{ url_for('quotations.new_quotation', inquiry_id=inquiry.id) }}" class="btn btn-bnf-primary btn-sm w-100">+ Create quotation</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

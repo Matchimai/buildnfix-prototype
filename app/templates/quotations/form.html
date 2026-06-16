@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}New Quotation - BuildNFix Ops{% endblock %}
+{% block content %}
+<div class="bnf-eyebrow">Inquiry #{{ inquiry.id }} · {{ inquiry.client.name }}</div>
+<h1 class="h3 mb-3">New quotation</h1>
+
+<div class="bnf-card p-3 mb-3">
+  <h2 class="h6">Job scope (from inquiry)</h2>
+  <p class="small mb-0">{{ inquiry.scope_description }}</p>
+</div>
+
+<form method="POST" id="quote-form" class="bnf-card p-3 p-md-4">
+  <input type="hidden" name="ai_generated" id="ai_generated" value="0">
+
+  <div class="row g-3 mb-3">
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">PO reference (if any)</label>
+      <input type="text" name="po_reference" class="form-control">
+    </div>
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">Advance required (AED)</label>
+      <input type="number" step="0.01" name="advance_required" class="form-control" value="0">
+    </div>
+  </div>
+
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h6 mb-0">Line items</h2>
+    <button type="button" id="ai-draft-btn" class="btn btn-bnf-dark btn-sm">✦ Draft with AI</button>
+  </div>
+  <div id="ai-status" class="small text-muted mb-2"></div>
+
+  <div class="table-responsive mb-2">
+    <table class="table table-sm align-middle" id="items-table">
+      <thead>
+        <tr><th style="width:130px">Category</th><th>Description</th><th style="width:90px">Qty</th><th style="width:130px">Unit price (AED)</th><th style="width:120px">Line total</th><th></th></tr>
+      </thead>
+      <tbody id="items-body"></tbody>
+    </table>
+  </div>
+  <button type="button" id="add-row-btn" class="btn btn-outline-secondary btn-sm mb-3">+ Add item</button>
+
+  <div class="d-flex justify-content-end">
+    <div style="min-width:240px">
+      <div class="d-flex justify-content-between small"><span>Subtotal</span><span id="sum-subtotal">AED 0.00</span></div>
+      <div class="d-flex justify-content-between small"><span>VAT (5%)</span><span id="sum-vat">AED 0.00</span></div>
+      <div class="d-flex justify-content-between fw-bold"><span>Total</span><span id="sum-total">AED 0.00</span></div>
+    </div>
+  </div>
+
+  <div class="mt-4 d-flex gap-2">
+    <button type="submit" class="btn btn-bnf-primary">Save quotation</button>
+    <a href="{{ url_for('inquiries.view_inquiry', inquiry_id=inquiry.id) }}" class="btn btn-outline-secondary">Cancel</a>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const itemsBody = document.getElementById('items-body');
+const CATEGORIES = ['material', 'labour', 'outsourcing'];
+
+function addRow(data) {
+  data = data || {category: 'material', description: '', qty: 1, unit_price: 0};
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td>
+      <select class="form-select form-select-sm cat-input">
+        ${CATEGORIES.map(c => `<option value="${c}" ${c===data.category?'selected':''}>${c}</option>`).join('')}
+      </select>
+    </td>
+    <td><input type="text" class="form-control form-control-sm desc-input" value="${(data.description||'').replace(/"/g,'&quot;')}" placeholder="Item description"></td>
+    <td><input type="number" step="0.01" min="0" class="form-control form-control-sm qty-input" value="${data.qty}"></td>
+    <td><input type="number" step="0.01" min="0" class="form-control form-control-sm price-input" value="${data.unit_price}"></td>
+    <td class="line-total small fw-semibold">AED 0.00</td>
+    <td><button type="button" class="btn btn-sm btn-link text-danger remove-row" title="Remove">✕</button></td>
+  `;
+  itemsBody.appendChild(tr);
+  recalc();
+}
+
+function recalc() {
+  let subtotal = 0;
+  itemsBody.querySelectorAll('tr').forEach(tr => {
+    const qty = parseFloat(tr.querySelector('.qty-input').value) || 0;
+    const price = parseFloat(tr.querySelector('.price-input').value) || 0;
+    const lineTotal = qty * price;
+    tr.querySelector('.line-total').textContent = 'AED ' + lineTotal.toFixed(2);
+    subtotal += lineTotal;
+  });
+  const vat = subtotal * {{ vat_rate }};
+  document.getElementById('sum-subtotal').textContent = 'AED ' + subtotal.toFixed(2);
+  document.getElementById('sum-vat').textContent = 'AED ' + vat.toFixed(2);
+  document.getElementById('sum-total').textContent = 'AED ' + (subtotal + vat).toFixed(2);
+}
+
+document.getElementById('add-row-btn').addEventListener('click', () => addRow());
+itemsBody.addEventListener('input', recalc);
+itemsBody.addEventListener('click', (e) => {
+  if (e.target.classList.contains('remove-row')) {
+    e.target.closest('tr').remove();
+    recalc();
+  }
+});
+
+document.getElementById('ai-draft-btn').addEventListener('click', async () => {
+  const btn = document.getElementById('ai-draft-btn');
+  const status = document.getElementById('ai-status');
+  btn.disabled = true;
+  btn.textContent = 'Drafting…';
+  try {
+    const resp = await fetch("{{ url_for('quotations.ai_draft', inquiry_id=inquiry.id) }}", { method: 'POST' });
+    const data = await resp.json();
+    itemsBody.innerHTML = '';
+    data.items.forEach(addRow);
+    document.getElementById('ai_generated').value = '1';
+    status.textContent = data.used_live_ai
+      ? 'Drafted by AI model — review before saving.'
+      : 'Drafted using BuildNFix estimating rules (offline mode) — review before saving.';
+  } catch (err) {
+    status.textContent = 'Could not draft automatically. Add items manually.';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '✦ Draft with AI';
+  }
+});
+
+// Prepare hidden parallel-array inputs right before submit
+document.getElementById('quote-form').addEventListener('submit', () => {
+  itemsBody.querySelectorAll('tr').forEach(tr => {
+    const cat = tr.querySelector('.cat-input').value;
+    const desc = tr.querySelector('.desc-input').value;
+    const qty = tr.querySelector('.qty-input').value;
+    const price = tr.querySelector('.price-input').value;
+    ['category[]','description[]','qty[]','unit_price[]'].forEach((name, idx) => {
+      const input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = name;
+      input.value = [cat, desc, qty, price][idx];
+      tr.appendChild(input);
+    });
+  });
+});
+
+addRow();
+</script>
+{% endblock %}

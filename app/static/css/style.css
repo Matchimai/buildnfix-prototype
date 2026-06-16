@@ -1,0 +1,219 @@
+:root {
+  --bnf-ink: #1B2430;
+  --bnf-ink-soft: #3A4453;
+  --bnf-paper: #F7F5F1;
+  --bnf-paper-raised: #FFFFFF;
+  --bnf-amber: #F2A93B;
+  --bnf-amber-dark: #C8801B;
+  --bnf-green: #2F8F5B;
+  --bnf-red: #C24B3F;
+  --bnf-blue-steel: #3D6B89;
+  --bnf-border: #E3DED3;
+  --bnf-radius: 10px;
+}
+
+body {
+  background: var(--bnf-paper);
+  color: var(--bnf-ink);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 15px;
+}
+
+h1, h2, h3, h4, h5, .display-title {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--bnf-ink);
+}
+
+a { color: var(--bnf-blue-steel); }
+a:hover { color: var(--bnf-ink); }
+
+/* ---- Top nav: site-hoarding feel, dark plate with amber rule ---- */
+.bnf-navbar {
+  background: var(--bnf-ink);
+  border-bottom: 3px solid var(--bnf-amber);
+}
+.bnf-navbar .navbar-brand {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #fff !important;
+  font-size: 1.15rem;
+}
+.bnf-navbar .navbar-brand .tag {
+  color: var(--bnf-amber);
+}
+.bnf-navbar .nav-link {
+  color: #C9CDD4 !important;
+  font-weight: 500;
+  font-size: 0.92rem;
+}
+.bnf-navbar .nav-link.active, .bnf-navbar .nav-link:hover {
+  color: #fff !important;
+}
+.bnf-role-chip {
+  background: var(--bnf-amber);
+  color: var(--bnf-ink);
+  font-weight: 700;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+}
+
+/* ---- Cards ---- */
+.bnf-card {
+  background: var(--bnf-paper-raised);
+  border: 1px solid var(--bnf-border);
+  border-radius: var(--bnf-radius);
+  box-shadow: 0 1px 2px rgba(27,36,48,0.04);
+}
+.bnf-card .card-header {
+  background: transparent;
+  border-bottom: 1px solid var(--bnf-border);
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 600;
+}
+
+/* ---- KPI tiles ---- */
+.bnf-kpi {
+  background: var(--bnf-paper-raised);
+  border: 1px solid var(--bnf-border);
+  border-left: 4px solid var(--bnf-amber);
+  border-radius: var(--bnf-radius);
+  padding: 1rem 1.1rem;
+}
+.bnf-kpi .kpi-value {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1.7rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.bnf-kpi .kpi-label {
+  font-size: 0.78rem;
+  color: var(--bnf-ink-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.bnf-kpi.amber { border-left-color: var(--bnf-amber); }
+.bnf-kpi.green { border-left-color: var(--bnf-green); }
+.bnf-kpi.steel { border-left-color: var(--bnf-blue-steel); }
+.bnf-kpi.red { border-left-color: var(--bnf-red); }
+
+/* ---- Status badges (semantic, not Bootstrap default colors) ---- */
+.bnf-badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+}
+.bnf-badge.status-new, .bnf-badge.status-draft, .bnf-badge.status-scheduled { background: #EDEAE2; color: var(--bnf-ink-soft); }
+.bnf-badge.status-quoted, .bnf-badge.status-sent, .bnf-badge.status-in_progress { background: #FCEBC9; color: var(--bnf-amber-dark); }
+.bnf-badge.status-converted, .bnf-badge.status-approved, .bnf-badge.status-verified, .bnf-badge.status-paid, .bnf-badge.status-completed { background: #DDEFE3; color: var(--bnf-green); }
+.bnf-badge.status-lost, .bnf-badge.status-rejected, .bnf-badge.status-unpaid { background: #F6DEDB; color: var(--bnf-red); }
+.bnf-badge.status-partial { background: #DCE8EE; color: var(--bnf-blue-steel); }
+
+.bnf-cat-material { background: #E7E2D6; color: #5C5239; }
+.bnf-cat-labour { background: #DCE8EE; color: var(--bnf-blue-steel); }
+.bnf-cat-outsourcing { background: #ECE0EC; color: #6B4A78; }
+
+/* ---- AI badge ---- */
+.bnf-ai-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: var(--bnf-ink);
+  color: var(--bnf-amber);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+}
+
+/* ---- Buttons ---- */
+.btn-bnf-primary {
+  background: var(--bnf-amber);
+  border-color: var(--bnf-amber);
+  color: var(--bnf-ink);
+  font-weight: 600;
+}
+.btn-bnf-primary:hover {
+  background: var(--bnf-amber-dark);
+  border-color: var(--bnf-amber-dark);
+  color: #fff;
+}
+.btn-bnf-dark {
+  background: var(--bnf-ink);
+  border-color: var(--bnf-ink);
+  color: #fff;
+  font-weight: 600;
+}
+.btn-bnf-dark:hover { background: #0F151C; color: #fff; }
+
+/* ---- Progress bar ---- */
+.bnf-progress {
+  height: 10px;
+  border-radius: 999px;
+  background: #EDEAE2;
+  overflow: hidden;
+}
+.bnf-progress .bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--bnf-amber), var(--bnf-green));
+}
+
+/* ---- Photo grid ---- */
+.bnf-photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 0.6rem; }
+.bnf-photo-grid figure { margin: 0; }
+.bnf-photo-grid img { width: 100%; height: 100px; object-fit: cover; border-radius: 8px; border: 1px solid var(--bnf-border); }
+.bnf-photo-grid figcaption { font-size: 0.7rem; color: var(--bnf-ink-soft); margin-top: 0.2rem; }
+
+/* ---- Login screen ---- */
+.bnf-login-shell {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bnf-ink);
+  background-image: repeating-linear-gradient(135deg, rgba(242,169,59,0.06) 0px, rgba(242,169,59,0.06) 2px, transparent 2px, transparent 14px);
+  padding: 1.5rem;
+}
+.bnf-login-card {
+  width: 100%;
+  max-width: 380px;
+  background: var(--bnf-paper-raised);
+  border-radius: 14px;
+  padding: 2rem 1.75rem;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+}
+
+/* ---- Signature pad ---- */
+#signature-pad {
+  border: 1px dashed var(--bnf-border);
+  border-radius: 8px;
+  background: #fff;
+  touch-action: none;
+  width: 100%;
+  height: 160px;
+}
+
+/* ---- Misc ---- */
+.bnf-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--bnf-amber-dark);
+}
+.bnf-section-title { margin-bottom: 1rem; }
+.table > :not(caption) > * > * { background: transparent; }
+
+@media (max-width: 575.98px) {
+  .bnf-kpi .kpi-value { font-size: 1.4rem; }
+}

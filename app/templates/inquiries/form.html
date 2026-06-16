@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}New Inquiry - BuildNFix Ops{% endblock %}
+{% block content %}
+<div class="bnf-eyebrow">Capture lead</div>
+<h1 class="h3 mb-3">New inquiry</h1>
+
+<form method="POST" enctype="multipart/form-data" class="bnf-card p-3 p-md-4">
+  <div class="row g-3">
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">Client name</label>
+      <input type="text" name="client_name" class="form-control" required>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">Company (optional)</label>
+      <input type="text" name="client_company" class="form-control">
+    </div>
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">Phone</label>
+      <input type="text" name="client_phone" class="form-control" placeholder="+9715xxxxxxxx" required>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">Email</label>
+      <input type="email" name="client_email" class="form-control">
+    </div>
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">Source</label>
+      <select name="source" class="form-select">
+        {% for s in sources %}<option value="{{ s }}">{{ s.replace('_',' ')|title }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">Site address</label>
+      <input type="text" name="site_address" class="form-control" placeholder="e.g. Damac Hills, Villa 12">
+    </div>
+    <div class="col-12">
+      <label class="form-label small fw-semibold">Job scope / inquiry details</label>
+      <textarea name="scope_description" class="form-control" rows="4" placeholder="e.g. AC servicing for 3 split units in villa, urgent leak reported" required></textarea>
+      <div class="form-text">This text feeds the AI quotation drafter later, so be specific.</div>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">GPS location</label>
+      <div class="input-group">
+        <input type="text" name="gps_lat" id="gps_lat" class="form-control" placeholder="latitude" readonly>
+        <input type="text" name="gps_lng" id="gps_lng" class="form-control" placeholder="longitude" readonly>
+        <button type="button" class="btn btn-outline-secondary" onclick="captureGPS()">Use my location</button>
+      </div>
+      <div class="form-text" id="gps-status">Tap "Use my location" while on-site to pin the coordinates.</div>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">Site photos</label>
+      <input type="file" name="site_photos" class="form-control" multiple accept="image/*" capture="environment">
+    </div>
+  </div>
+
+  <div class="mt-4 d-flex gap-2">
+    <button type="submit" class="btn btn-bnf-primary">Save inquiry</button>
+    <a href="{{ url_for('inquiries.list_inquiries') }}" class="btn btn-outline-secondary">Cancel</a>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function captureGPS() {
+  const status = document.getElementById('gps-status');
+  if (!navigator.geolocation) {
+    status.textContent = "Geolocation isn't supported on this device.";
+    return;
+  }
+  status.textContent = "Locating…";
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      document.getElementById('gps_lat').value = pos.coords.latitude.toFixed(6);
+      document.getElementById('gps_lng').value = pos.coords.longitude.toFixed(6);
+      status.textContent = "Location captured.";
+    },
+    (err) => { status.textContent = "Could not get location: " + err.message; }
+  );
+}
+</script>
+{% endblock %}

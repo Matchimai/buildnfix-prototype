@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Schedule Job - BuildNFix Ops{% endblock %}
+{% block content %}
+<div class="bnf-eyebrow">Quotation #{{ quotation.id }} · {{ quotation.inquiry.client.name }}</div>
+<h1 class="h3 mb-3">Schedule job</h1>
+
+<form method="POST" class="bnf-card p-3 p-md-4">
+  <div class="row g-3 mb-3">
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Scheduled date</label>
+      <input type="date" name="scheduled_date" class="form-control" required>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Supervisor</label>
+      <select name="supervisor_id" class="form-select">
+        <option value="">— Select —</option>
+        {% for s in supervisors %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Technician</label>
+      <select name="technician_id" class="form-select">
+        <option value="">— Select —</option>
+        {% for t in technicians %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">Vehicle</label>
+      <input type="text" name="vehicle" class="form-control" placeholder="e.g. Van 03">
+    </div>
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">Equipment</label>
+      <input type="text" name="equipment" class="form-control" placeholder="e.g. ladder, drill set">
+    </div>
+  </div>
+
+  <h2 class="h6">Pre-execution preparation</h2>
+  <div class="form-check"><input class="form-check-input" type="checkbox" name="permits_ready" id="permits_ready"><label class="form-check-label small" for="permits_ready">Permits arranged</label></div>
+  <div class="form-check"><input class="form-check-input" type="checkbox" name="materials_ready" id="materials_ready"><label class="form-check-label small" for="materials_ready">Materials ready</label></div>
+  <div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="risk_assessment_done" id="risk_assessment_done"><label class="form-check-label small" for="risk_assessment_done">Risk assessment completed</label></div>
+
+  <div class="d-flex gap-2">
+    <button type="submit" class="btn btn-bnf-primary">Schedule job</button>
+    <a href="{{ url_for('quotations.view_quotation', quotation_id=quotation.id) }}" class="btn btn-outline-secondary">Cancel</a>
+  </div>
+</form>
+{% endblock %}
